@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@keyframes slideIn {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+.animate-slideIn { animation: slideIn 0.28s cubic-bezier(.22,1,.36,1) both; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.of1-firmador-app {
+  --mobile-safe-top: max(24px, env(safe-area-inset-top));
+  --mobile-safe-bottom: max(10px, env(safe-area-inset-bottom));
+  background: #f8fafc;
+}
+
+html.of1-firmador-app body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #f8fafc;
+}
+
+html.of1-firmador-app .mobile-app-safe-shell {
+  min-height: 100dvh;
+  padding-top: var(--mobile-safe-top);
+  padding-bottom: var(--mobile-safe-bottom);
+  box-sizing: border-box;
+  background: #f8fafc;
+  overflow: visible;
+}
+
+html.of1-firmador-app .mobile-app-safe-shell .min-h-screen {
+  min-height: calc(100dvh - var(--mobile-safe-top) - var(--mobile-safe-bottom));
+}
+
+html.of1-firmador-app .mobile-app-safe-shell .h-screen {
+  height: calc(100dvh - var(--mobile-safe-top) - var(--mobile-safe-bottom));
+}
+
+@keyframes blob {
+  0%, 100% { 
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.3;
+  }
+  33% { 
+    transform: translate(40px, -60px) scale(1.15);
+    opacity: 0.4;
+  }
+  66% { 
+    transform: translate(-30px, 30px) scale(0.9);
+    opacity: 0.25;
+  }
+}
+
+.animate-blob {
+  animation: blob 8s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px) scale(1.01); }
+  20%, 40%, 60%, 80% { transform: translateX(4px) scale(1.01); }
+}
+
+.animate-shake {
+  animation: shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in-up {
+  animation: slideInUp 0.5s ease-out;
+}
+
+@keyframes pulse-slow {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* ── Accessibility ── */
+
+/* Respect prefers-reduced-motion: disable all CSS animations & transitions */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Visible focus ring only via keyboard (focus-visible) */
+:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Screen-reader only utility (matches Tailwind sr-only) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
