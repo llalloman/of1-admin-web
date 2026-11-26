@@ -5,6 +5,7 @@ substitutions:
   _ARTIFACT_REPOSITORY: cloud-run-source-deploy
   _SERVICE: of1-admin-web
   _APP_TARGET: of1-admin
+  _RUNTIME_SA: of1-admin-web-sa@neon-cooler-492817-q6.iam.gserviceaccount.com
   _BACKEND_URL: https://facturaof1-back-77wb62b3aa-uc.a.run.app
   _FACTURAOF1_URL: https://facturaof1-web-559255737875.us-central1.run.app
   _OF1_ADMIN_URL: https://of1-admin-web-559255737875.us-central1.run.app
@@ -48,6 +49,7 @@ steps:
       - ${_SERVICE}
       - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE}:$COMMIT_SHA
       - --region=${_REGION}
+      - --service-account=${_RUNTIME_SA}
       - --no-traffic
       - --tag=ci-candidate
       - --update-env-vars=BACKEND_URL=${_BACKEND_URL},BACKEND_AUTH=cloud-run
