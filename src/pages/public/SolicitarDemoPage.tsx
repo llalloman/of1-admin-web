@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { BarChart3, Loader2, MonitorPlay, PackageCheck, ReceiptText, Send, ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { firmasService, type SolicitudDemoERP } from '../../services/firmasService';
+import { demoService, type SolicitudDemoERP } from '../../services/demoService';
 
 const baseForm: SolicitudDemoERP = {
   business_name: '',
@@ -44,7 +44,7 @@ export default function SolicitarDemoPage() {
     setLoading(true);
     setError('');
     try {
-      const result = await firmasService.createDemoPublic(form);
+      const result = await demoService.createPublic(form);
       setMessage(result.mensaje);
       setForm(baseForm);
     } catch (err) {

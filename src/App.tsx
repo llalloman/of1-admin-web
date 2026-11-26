@@ -12,6 +12,7 @@ import WhatsAppHelpWidget from './components/WhatsAppHelpWidget';
 import { useSubscriptionStatus } from './hooks/useSubscriptionStatus';
 import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
 import { isProductRouteAllowed } from './config/productTarget';
+import { PRODUCT_LINKS } from './config/productLinks';
 
 // ─── Lazy-loaded pages ──────────────────────────────────────────────────────
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -54,13 +55,9 @@ const TerminosPage = lazy(() => import('./pages/legal/TerminosPage'));
 const PrivacidadPage = lazy(() => import('./pages/legal/PrivacidadPage'));
 const MatrizPermisosPage = lazy(() => import('./pages/empresas/MatrizPermisosPage'));
 const CatalogoModulosPage = lazy(() => import('./pages/empresas/CatalogoModulosPage'));
-const SolicitudesFirmaPage = lazy(() => import('./pages/firmas/SolicitudesFirmaPage'));
-const PreciosFirmaPage = lazy(() => import('./pages/firmas/PreciosFirmaPage'));
 const AutomationLeadsPage = lazy(() => import('./pages/automation/AutomationLeadsPage'));
 const PagosOnlinePage = lazy(() => import('./pages/pagos/PagosOnlinePage'));
 const SolicitarDemoPage = lazy(() => import('./pages/public/SolicitarDemoPage'));
-const SolicitarFirmaElectronicaPage = lazy(() => import('./pages/public/SolicitarFirmaElectronicaPage'));
-const FirmaPagoResultadoPage = lazy(() => import('./pages/public/FirmaPagoResultadoPage'));
 const FirmadorPage = lazy(() => import('./pages/firmador/FirmadorPage'));
 const FirmadorLandingPage = lazy(() => import('./pages/firmador/FirmadorLandingPage'));
 const FirmadorInicioPage = lazy(() => import('./pages/firmador/FirmadorInicioPage'));
@@ -78,6 +75,14 @@ function AppLoader() {
       </div>
     </div>
   );
+}
+
+function LegacyFirmasRedirect() {
+  const location = useLocation();
+  useEffect(() => {
+    window.location.replace(`${PRODUCT_LINKS.firmas}${location.pathname}${location.search}${location.hash}`);
+  }, [location]);
+  return <AppLoader />;
 }
 
 function FirmadorAppRoute({ children }: { children: React.ReactNode }) {
@@ -173,26 +178,6 @@ const appLayoutRoutes = (
     <Route path="nomina" element={
       <ModuloGuard modulo="nomina"><NominaPage /></ModuloGuard>
     } />
-    <Route path="firmas-electronicas" element={
-      <ProtectedRoute allowedRoles={['SUPER_ADMIN']} platformCapability="firmas">
-        <SolicitudesFirmaPage />
-      </ProtectedRoute>
-    } />
-    <Route path="firmas-electronicas/precios" element={
-      <ProtectedRoute allowedRoles={['SUPER_ADMIN']} platformCapability="firmas">
-        <PreciosFirmaPage />
-      </ProtectedRoute>
-    } />
-    <Route path="firmas-electronicas/promociones" element={
-      <ProtectedRoute allowedRoles={['SUPER_ADMIN']} platformCapability="firmas">
-        <PreciosFirmaPage />
-      </ProtectedRoute>
-    } />
-    <Route path="firmas-electronicas/cupones" element={
-      <ProtectedRoute allowedRoles={['SUPER_ADMIN']} platformCapability="firmas">
-        <PreciosFirmaPage />
-      </ProtectedRoute>
-    } />
     <Route path="automation/leads" element={
       <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN_EMPRESA', 'VENDEDOR']} platformCapability="automation">
         <AutomationLeadsPage />
@@ -269,6 +254,10 @@ function AppRoutes() {
   const loginFrom = (location.state as { from?: string } | null)?.from ?? null;
   const isAllowedLoginReturnPath =
     !!loginFrom && loginFrom !== '/login' && loginFrom !== '/registro' && loginFrom !== '/firmador/registro';
+
+  if (location.pathname.startsWith('/solicitar-firma-electronica') || location.pathname.startsWith('/firmas-electronicas')) {
+    return <LegacyFirmasRedirect />;
+  }
 
   if (!isProductRouteAllowed(location.pathname)) {
     return <Navigate to="/" replace />;
@@ -418,10 +407,6 @@ function AppRoutes() {
           <Route path="/terminos-y-condiciones" element={<TerminosPage />} />
           <Route path="/politica-privacidad" element={<PrivacidadPage />} />
           <Route path="/solicitar-demo" element={<SolicitarDemoPage />} />
-          <Route path="/solicitar-firma-electronica" element={<SolicitarFirmaElectronicaPage />} />
-          <Route path="/solicitar-firma-electronica/pago-confirmado" element={<FirmaPagoResultadoPage status="success" />} />
-          <Route path="/solicitar-firma-electronica/pago-cancelado" element={<FirmaPagoResultadoPage status="cancelled" />} />
-          <Route path="/solicitar-firma-electronica/pago-error" element={<FirmaPagoResultadoPage status="error" />} />
 
           {/* POS - pantalla completa, sin el Layout del admin */}
           <Route

@@ -20,8 +20,6 @@ import {
   Users,
   WalletCards,
   X,
-  Sparkles,
-  Ticket,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAuthStore, isPlatformIdentity } from '../store/authStore';
@@ -29,7 +27,7 @@ import { empresasService } from '../services/empresasService';
 import { empresaContextService } from '../services/empresaContextService';
 import { PRODUCT_LINKS } from '../config/productLinks';
 
-type AdminNavItem = { label: string; path: string; icon: React.ElementType };
+type AdminNavItem = { label: string; path?: string; href?: string; icon: React.ElementType };
 type AdminNavGroup = { label: string; items: AdminNavItem[] };
 
 const NAV_GROUPS: AdminNavGroup[] = [
@@ -68,10 +66,7 @@ const NAV_GROUPS: AdminNavGroup[] = [
   {
     label: 'Servicios OF1',
     items: [
-      { label: 'Firmas electrónicas', path: '/firmas-electronicas', icon: FileSignature },
-      { label: 'Precios de firmas', path: '/firmas-electronicas/precios', icon: CircleDollarSign },
-      { label: 'Promociones', path: '/firmas-electronicas/promociones', icon: Sparkles },
-      { label: 'Cupones', path: '/firmas-electronicas/cupones', icon: Ticket },
+      { label: 'Solicitudes de firma', href: PRODUCT_LINKS.firmas, icon: FileSignature },
       { label: 'Administrar Firmador', path: '/firmador-admin', icon: FileSignature },
       { label: 'Automation', path: '/automation/leads', icon: Activity },
       { label: 'Suscripciones', path: '/suscripciones-admin', icon: CircleDollarSign },
@@ -130,14 +125,25 @@ export default function AdminLayout() {
             <div key={group.label} className="mb-6">
               {sidebarOpen && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.label}</p>}
               {group.items.map((item) => {
-                const active = isActive(item.path);
+                const active = item.path ? isActive(item.path) : false;
                 const Icon = item.icon;
-                return (
+                const className = `mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-700 text-white shadow-sm shadow-blue-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'} ${!sidebarOpen ? 'justify-center' : ''}`;
+                return item.href ? (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    title={!sidebarOpen ? item.label : undefined}
+                    className={className}
+                  >
+                    <Icon size={18} />
+                    {sidebarOpen && <span>{item.label}</span>}
+                  </a>
+                ) : (
                   <Link
                     key={item.path}
-                    to={item.path}
+                    to={item.path!}
                     title={!sidebarOpen ? item.label : undefined}
-                    className={`mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-700 text-white shadow-sm shadow-blue-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'} ${!sidebarOpen ? 'justify-center' : ''}`}
+                    className={className}
                   >
                     <Icon size={18} />
                     {sidebarOpen && <span>{item.label}</span>}
