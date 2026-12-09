@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { rm } from 'node:fs/promises'
 
 function buildInfoPlugin(): Plugin {
   return {
@@ -15,6 +16,15 @@ function buildInfoPlugin(): Plugin {
           builtAtUtc: new Date().toISOString(),
         }, null, 2),
       })
+    },
+  }
+}
+
+function workersAssetsPlugin(): Plugin {
+  return {
+    name: 'cloudflare-workers-assets',
+    async closeBundle() {
+      await rm('dist/_redirects', { force: true })
     },
   }
 }
@@ -35,6 +45,7 @@ export default defineConfig({
   plugins: [
     react(),
     buildInfoPlugin(),
+    workersAssetsPlugin(),
     ...(process.env.VITE_ENABLE_PWA === 'true' ? [VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/*.png'],
