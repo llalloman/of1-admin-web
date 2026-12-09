@@ -1,0 +1,16 @@
+{
+    "main":  "worker/index.js",
+    "vars":  {
+                 "BACKEND_URL":  "https://facturaof1-back-77wb62b3aa-uc.a.run.app"
+             },
+    "name":  "of1-v2-admin",
+    "compatibility_date":  "2026-12-09",
+    "assets":  {
+                   "directory":  "./dist",
+                   "not_found_handling":  "single-page-application",
+                   "run_worker_first":  [
+                                            "/api/*"
+                                        ],
+                   "binding":  "ASSETS"
+               }
+}
