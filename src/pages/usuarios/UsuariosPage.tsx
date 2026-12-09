@@ -29,6 +29,7 @@ type RolOption = 'SUPER_ADMIN' | 'ADMIN_EMPRESA' | 'CONTADOR' | 'VENDEDOR' | 'CO
 
 interface FormState {
   email: string;
+  login_username: string;
   first_name: string;
   last_name: string;
   cedula: string;
@@ -40,7 +41,7 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
-  email: '', first_name: '', last_name: '', cedula: '',
+  email: '', login_username: '', first_name: '', last_name: '', cedula: '',
   telefono: '', rol: 'VENDEDOR', empresa: '', password: '', password_confirm: '',
 };
 
@@ -113,6 +114,7 @@ export default function UsuariosPage() {
     setEditing(u);
     setForm({
       email: u.email,
+      login_username: u.login_username ?? '',
       first_name: u.first_name,
       last_name: u.last_name,
       cedula: u.cedula ?? '',
@@ -151,6 +153,8 @@ export default function UsuariosPage() {
       rol: form.rol,
     };
 
+    if (isSuperAdmin) payload.login_username = form.login_username.trim().toLowerCase() || null;
+
     if (isSuperAdmin && form.empresa) {
       payload.empresa = Number(form.empresa);
     }
@@ -173,6 +177,7 @@ export default function UsuariosPage() {
     const q = search.toLowerCase();
     return (
       u.email.toLowerCase().includes(q) ||
+      (u.login_username ?? '').toLowerCase().includes(q) ||
       (u.nombre_completo ?? `${u.first_name} ${u.last_name}`).toLowerCase().includes(q) ||
       (u.empresa_nombre ?? '').toLowerCase().includes(q)
     );
@@ -186,7 +191,7 @@ export default function UsuariosPage() {
           <h1 className="text-3xl font-bold text-gray-900">Usuarios</h1>
           <p className="text-gray-500 mt-1 text-sm">
             {isSuperAdmin
-              ? 'Gestiona todos los usuarios del sistema. Crea administradores para cada empresa.'
+              ? 'Gestiona usuarios de empresa y accesos de los administradores de OF1.'
               : 'Gestiona los usuarios de tu empresa.'}
           </p>
         </div>
@@ -253,6 +258,7 @@ export default function UsuariosPage() {
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">{u.nombre_completo ?? `${u.first_name} ${u.last_name}`}</p>
+                        {u.login_username && <p className="text-gray-500 text-xs">Usuario de acceso: {u.login_username}</p>}
                         <p className="text-gray-400 text-xs">{u.email}</p>
                       </div>
                     </div>
@@ -365,6 +371,25 @@ export default function UsuariosPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+
+              {isSuperAdmin && form.rol === 'SUPER_ADMIN' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Usuario de acceso OF1</label>
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={50}
+                    pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,49}"
+                    value={form.login_username}
+                    onChange={(e) => setForm({ ...form, login_username: e.target.value.toLowerCase() })}
+                    placeholder="adminof1"
+                    autoCapitalize="none"
+                    autoComplete="username"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Este alias se usa solo en admin.of1solutions.com; el resto de aplicaciones conserva el acceso por correo.</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>

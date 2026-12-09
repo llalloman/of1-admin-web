@@ -34,12 +34,7 @@ export const PLATFORM_ONLY_ROUTES = new Set([
 /** Routes available in the corporate console, including OF1's own ERP tenant. */
 export const ADMIN_ALLOWED_PREFIXES = [
   '/', '/empresas', '/usuarios', '/matriz-permisos', '/catalogo-modulos',
-  '/facturacion', '/documentos-recibidos', '/inventarios', '/proveedores',
-  '/productos', '/clientes', '/ventas', '/reportes', '/configuracion',
-  '/retenciones', '/guias-remision', '/notas-debito', '/notas-credito',
-  '/cartera', '/declaraciones', '/cotizaciones', '/contabilidad', '/bancos',
-  '/nomina', '/suscripcion', '/suscripciones-admin',
-  '/automation/leads', '/pagos-online', '/pedidos', '/firmador-admin',
+  '/suscripciones-admin', '/automation/leads', '/pagos-online', '/firmador-admin',
 ];
 
 export const FIRMADOR_ALLOWED_PREFIXES = [

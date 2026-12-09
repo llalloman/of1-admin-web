@@ -10,6 +10,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  Settings2,
   UserPlus,
 } from 'lucide-react';
 import { authService } from '../services/authService';
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? null;
   const isFirmadorApp = import.meta.env.VITE_APP_TARGET === 'firmador';
+  const isAdminMode = import.meta.env.VITE_APP_TARGET === 'of1-admin';
   const isFirmadorHost = typeof window !== 'undefined' && window.location.hostname.startsWith('firmador.');
   const isFirmadorMode = isFirmadorHost || isFirmadorApp;
   const registroPath = isFirmadorMode ? '/firmador/registro' : '/registro';
@@ -44,6 +46,15 @@ export default function LoginPage() {
         registerHint: 'Cuenta independiente para firmar documentos.',
         icon: FileSignature,
       }
+    : isAdminMode
+    ? {
+        badge: 'Administración OF1',
+        title: 'Acceso administrativo',
+        subtitle: 'Ingresa con tu usuario interno y contraseña para administrar los servicios de OF1 Solutions.',
+        registerCta: '',
+        registerHint: '',
+        icon: Settings2,
+      }
     : {
         badge: 'FacturaOF1 ERP',
         title: 'Ingresa a FacturaOF1',
@@ -66,13 +77,15 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await authService.login({ email, password });
+      const response = isAdminMode
+        ? await authService.loginAdmin(email, password)
+        : await authService.login({ email, password });
       const user = response.user;
       setAuth(user, response.access, response.refresh);
 
       if (user.debe_cambiar_password) {
         navigate('/cambiar-password');
-      } else if (!user.email_verificado) {
+      } else if (!isAdminMode && !user.email_verificado) {
         navigate('/verificar-email');
       } else if (isAllowedReturnPath) {
         navigate(from);
@@ -116,9 +129,9 @@ export default function LoginPage() {
                 <img src="/logo-of1-1.png" alt="FacturaOF1" className="h-full w-full object-contain p-1" />
               </div>
               <div>
-                <p className="text-lg font-black leading-tight">FacturaOF1</p>
+                <p className="text-lg font-black leading-tight">{isAdminMode ? 'OF1 Solutions' : 'FacturaOF1'}</p>
                 <p className="text-xs font-bold uppercase tracking-wide text-blue-300">
-                  {isFirmadorMode ? 'Firmador' : 'ERP'}
+                  {isFirmadorMode ? 'Firmador' : isAdminMode ? 'Administración' : 'ERP'}
                 </p>
               </div>
             </div>
@@ -149,9 +162,9 @@ export default function LoginPage() {
                     <img src="/logo-of1-1.png" alt="FacturaOF1" className="h-full w-full object-contain p-1" />
                   </div>
                   <div>
-                    <p className="text-base font-black leading-tight">FacturaOF1</p>
+                    <p className="text-base font-black leading-tight">{isAdminMode ? 'OF1 Solutions' : 'FacturaOF1'}</p>
                     <p className="text-xs font-bold uppercase tracking-wide text-blue-600">
-                      {isFirmadorMode ? 'Firmador' : 'ERP'}
+                      {isFirmadorMode ? 'Firmador' : isAdminMode ? 'Administración' : 'ERP'}
                     </p>
                   </div>
                 </div>
@@ -203,16 +216,16 @@ export default function LoginPage() {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <Field label="Correo electrónico" icon={<Mail className="h-4 w-4" />}>
+                  <Field label={isAdminMode ? 'Usuario' : 'Correo electrónico'} icon={isAdminMode ? <Settings2 className="h-4 w-4" /> : <Mail className="h-4 w-4" />}>
                     <input
-                      type="email"
+                      type={isAdminMode ? 'text' : 'email'}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={inputClass}
-                      placeholder="correo@empresa.com"
+                      placeholder={isAdminMode ? 'adminof1' : 'correo@empresa.com'}
                       autoCapitalize="none"
                       autoCorrect="off"
-                      autoComplete="email"
+                      autoComplete={isAdminMode ? 'username' : 'email'}
                       spellCheck={false}
                       required
                     />
@@ -252,7 +265,7 @@ export default function LoginPage() {
                   </button>
                 </form>
 
-                <div className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center sm:grid-cols-[1fr_auto] sm:text-left">
+                {!isAdminMode && <div className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center sm:grid-cols-[1fr_auto] sm:text-left">
                   <div>
                     <p className="text-sm font-bold text-slate-900">¿No tienes cuenta?</p>
                     <p className="text-xs text-slate-500">{product.registerHint}</p>
@@ -264,7 +277,7 @@ export default function LoginPage() {
                     <UserPlus className="h-4 w-4" />
                     {product.registerCta}
                   </Link>
-                </div>
+                </div>}
 
                 <p className="mt-5 text-center text-sm">
                   <Link to="/recuperar-password" className="font-semibold text-blue-700 hover:text-blue-900">

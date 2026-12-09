@@ -8,6 +8,7 @@ interface LoginCredentials {
 export interface UserInfo {
   id: number;
   username: string;
+  login_username?: string | null;
   email: string;
   first_name?: string;
   last_name?: string;
@@ -56,6 +57,11 @@ export interface RegistroFirmadorData {
 export const authService = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const { data } = await apiClient.post('/auth/login/', credentials);
+    return data;
+  },
+
+  loginAdmin: async (username: string, password: string): Promise<AuthResponse> => {
+    const { data } = await apiClient.post('/auth/admin-login/', { username, password });
     return data;
   },
 

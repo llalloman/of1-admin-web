@@ -331,6 +331,7 @@ export interface CoherenciaFacturacionResponse {
 export interface Usuario {
   id: number;
   email: string;
+  login_username?: string | null;
   first_name: string;
   last_name: string;
   nombre_completo?: string;

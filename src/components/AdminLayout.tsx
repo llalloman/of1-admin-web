@@ -3,22 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowRight,
-  BarChart3,
   Bell,
   Building2,
   CircleDollarSign,
   FileSignature,
   Gauge,
-  Layers3,
   LogOut,
   Menu,
-  Network,
   PanelLeft,
   Settings2,
   ShieldCheck,
-  Store,
   Users,
-  WalletCards,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -41,32 +36,14 @@ const NAV_GROUPS: AdminNavGroup[] = [
       { label: 'Empresas', path: '/empresas', icon: Building2 },
       { label: 'Usuarios y accesos', path: '/usuarios', icon: Users },
       { label: 'Matriz de permisos', path: '/matriz-permisos', icon: ShieldCheck },
-      { label: 'Catálogo de módulos', path: '/catalogo-modulos', icon: Layers3 },
-    ],
-  },
-  {
-    label: 'Finanzas corporativas',
-    items: [
-      { label: 'Facturación', path: '/facturacion', icon: CircleDollarSign },
-      { label: 'Ventas', path: '/ventas', icon: BarChart3 },
-      { label: 'Cartera', path: '/cartera', icon: WalletCards },
-      { label: 'Bancos', path: '/bancos', icon: WalletCards },
-      { label: 'Contabilidad', path: '/contabilidad', icon: Network },
-      { label: 'Nómina', path: '/nomina', icon: Users },
-    ],
-  },
-  {
-    label: 'Operación de empresas',
-    items: [
-      { label: 'Inventario', path: '/inventarios', icon: Store },
-      { label: 'Configuración fiscal', path: '/configuracion', icon: Settings2 },
-      { label: 'Reportes', path: '/reportes', icon: BarChart3 },
+      { label: 'Catálogo de módulos', path: '/catalogo-modulos', icon: Settings2 },
     ],
   },
   {
     label: 'Servicios OF1',
     items: [
-      { label: 'Solicitudes de firma', href: PRODUCT_LINKS.firmas, icon: FileSignature },
+      { label: 'Administrar solicitudes de firma', href: `${PRODUCT_LINKS.firmas.replace(/\/$/, '')}/firmas-electronicas`, icon: FileSignature },
+      { label: 'Ingresar a Firmador', href: `${PRODUCT_LINKS.firmador.replace(/\/$/, '')}/login`, icon: FileSignature },
       { label: 'Administrar Firmador', path: '/firmador-admin', icon: FileSignature },
       { label: 'Automation', path: '/automation/leads', icon: Activity },
       { label: 'Suscripciones', path: '/suscripciones-admin', icon: CircleDollarSign },
