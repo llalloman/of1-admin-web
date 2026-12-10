@@ -42,7 +42,7 @@ const NAV_GROUPS: AdminNavGroup[] = [
   {
     label: 'Servicios OF1',
     items: [
-      { label: 'Administrar solicitudes de firma', href: `${PRODUCT_LINKS.firmas.replace(/\/$/, '')}/firmas-electronicas`, icon: FileSignature },
+      { label: 'Administrar firmas', path: '/firmas-electronicas', icon: FileSignature },
       { label: 'Ingresar a Firmador', href: `${PRODUCT_LINKS.firmador.replace(/\/$/, '')}/login`, icon: FileSignature },
       { label: 'Administrar Firmador', path: '/firmador-admin', icon: FileSignature },
       { label: 'Automation', path: '/automation/leads', icon: Activity },
@@ -65,6 +65,11 @@ export default function AdminLayout() {
   const activeEmpresa = useMemo(
     () => empresas.find((empresa) => empresa.id === activeEmpresaId),
     [activeEmpresaId, empresas],
+  );
+  const canManageFirmas = Boolean(
+    user?.rol === 'SUPER_ADMIN' || (isPlatformIdentity(user) && user?.accesos_plataforma?.some((access) =>
+      access.rol === 'ADMIN_GLOBAL' || access.alcances?.includes('firmas'),
+    )),
   );
 
   const selectEmpresa = async (empresaId: number) => {
@@ -102,6 +107,7 @@ export default function AdminLayout() {
             <div key={group.label} className="mb-6">
               {sidebarOpen && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.label}</p>}
               {group.items.map((item) => {
+                if (item.path === '/firmas-electronicas' && !canManageFirmas) return null;
                 const active = item.path ? isActive(item.path) : false;
                 const Icon = item.icon;
                 const className = `mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-700 text-white shadow-sm shadow-blue-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'} ${!sidebarOpen ? 'justify-center' : ''}`;
@@ -157,7 +163,7 @@ export default function AdminLayout() {
             <button type="button" className="rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50" aria-label="Notificaciones"><Bell size={18} /></button>
             <div className="hidden border-l border-slate-200 pl-3 text-right sm:block">
               <p className="text-sm font-semibold text-slate-800">{displayName}</p>
-              <p className="text-xs text-slate-400">Administrador global</p>
+              <p className="text-xs text-slate-400">{user?.rol === 'SUPER_ADMIN' ? 'Administrador global' : 'Administración de plataforma'}</p>
             </div>
           </div>
         </header>

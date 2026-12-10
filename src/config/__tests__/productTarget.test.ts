@@ -18,7 +18,9 @@ describe('product route boundary', () => {
   });
 
   it('limits the corporate artifact to its declared routes', () => {
-    expect(isProductRouteAllowed('/facturacion', 'of1-admin')).toBe(true);
+    expect(isProductRouteAllowed('/firmas-electronicas', 'of1-admin')).toBe(true);
+    expect(isProductRouteAllowed('/firmas-electronicas/precios', 'of1-admin')).toBe(true);
+    expect(isProductRouteAllowed('/facturacion', 'of1-admin')).toBe(false);
     expect(isProductRouteAllowed('/pos', 'of1-admin')).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { isPlatformIdentity, useAuthStore } from '../store/authStore';
 import { useSubscriptionStatus } from '../hooks/useSubscriptionStatus';
@@ -25,12 +25,14 @@ interface ProtectedRouteProps {
  * se valida contextualmente solo al generar documentos electrónicos.
  */
 export default function ProtectedRoute({ children, allowedRoles, platformCapability }: ProtectedRouteProps) {
+  const location = useLocation();
   const { isAuthenticated, user } = useAuthStore();
   const { tieneAcceso, estaVencida, cargando, esSuperAdmin } = useSubscriptionStatus();
+  const isCorporatePlatformUser = import.meta.env.VITE_APP_TARGET === 'of1-admin' && isPlatformIdentity(user);
 
   // ── 1. Autenticación ─────────────────────────────────────────────────────
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
   }
 
   // ── 2. Email verificado (SUPER_ADMIN exento) ──────────────────────────────
@@ -44,7 +46,7 @@ export default function ProtectedRoute({ children, allowedRoles, platformCapabil
   }
 
   // ── 4. Esperando estado de suscripción ────────────────────────────────────
-  if (cargando) {
+  if (cargando && !isCorporatePlatformUser) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
@@ -58,7 +60,7 @@ export default function ProtectedRoute({ children, allowedRoles, platformCapabil
   // ── 5. Suscripción activa (SUPER_ADMIN exento) ────────────────────────────
   // Bloquea cuando no hay suscripción activa, independientemente del onboarding.
   // El onboarding ya no es un requisito global; la validación fiscal es contextual.
-  if (!esSuperAdmin && (!tieneAcceso || estaVencida)) {
+  if (!esSuperAdmin && !isCorporatePlatformUser && (!tieneAcceso || estaVencida)) {
     return <Navigate to="/bienvenida" replace />;
   }
 

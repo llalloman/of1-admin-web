@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from './store/authStore';
+import { isPlatformIdentity, useAuthStore } from './store/authStore';
 import Layout from './components/Layout';
 import AdminLayout from './components/AdminLayout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -64,6 +64,9 @@ const FirmadorInicioPage = lazy(() => import('./pages/firmador/FirmadorInicioPag
 const RegistroFirmadorPage = lazy(() => import('./pages/firmador/RegistroFirmadorPage'));
 const ValidarDocumentoPublicoPage = lazy(() => import('./pages/firmador/ValidarDocumentoPublicoPage'));
 const FirmadorAdminPage = lazy(() => import('./pages/firmador/FirmadorAdminPage'));
+const SolicitudesFirmaPage = lazy(() => import('./pages/firmas/SolicitudesFirmaPage'));
+const PreciosFirmaPage = lazy(() => import('./pages/firmas/PreciosFirmaPage'));
+const FirmasAdminLayout = lazy(() => import('./components/FirmasAdminLayout'));
 
 /** Spinner global usado mientras se verifica el estado de suscripción */
 function AppLoader() {
@@ -232,6 +235,13 @@ const appLayoutRoutes = (
         <FirmadorAdminPage />
       </ProtectedRoute>
     } />
+    <Route path="firmas-electronicas" element={<FirmasAdminLayout />}>
+      <Route index element={<SolicitudesFirmaPage />} />
+      <Route path="precios" element={<PreciosFirmaPage />} />
+      <Route path="promociones" element={<PreciosFirmaPage />} />
+      <Route path="cupones" element={<PreciosFirmaPage />} />
+      <Route path="*" element={<Navigate to="/firmas-electronicas" replace />} />
+    </Route>
   </>
 );
 
@@ -253,15 +263,7 @@ function AppRoutes() {
   }, [currentQueryClient, user?.id, activeEmpresaId]);
   const loginFrom = (location.state as { from?: string } | null)?.from ?? null;
   const isAllowedLoginReturnPath =
-    !!loginFrom && loginFrom !== '/login' && loginFrom !== '/registro' && loginFrom !== '/firmador/registro';
-
-  if (location.pathname.startsWith('/solicitar-firma-electronica') || location.pathname.startsWith('/firmas-electronicas')) {
-    return <LegacyFirmasRedirect />;
-  }
-
-  if (!isProductRouteAllowed(location.pathname)) {
-    return <Navigate to="/" replace />;
-  }
+    !!loginFrom && loginFrom.startsWith('/') && !loginFrom.startsWith('//') && loginFrom !== '/login' && loginFrom !== '/registro' && loginFrom !== '/firmador/registro';
 
   // Handle token expiry signalled by apiClient (avoids hard window.location redirect)
   useEffect(() => {
@@ -273,6 +275,14 @@ function AppRoutes() {
     return () => window.removeEventListener('auth:session-expired', handler);
   }, [logout, navigate]);
 
+  if (location.pathname.startsWith('/solicitar-firma-electronica')) {
+    return <LegacyFirmasRedirect />;
+  }
+
+  if (!isProductRouteAllowed(location.pathname)) {
+    return <Navigate to="/" replace />;
+  }
+
   /**
    * Determina la ruta de destino para un usuario autenticado.
    * Orden: cuenta → email → password → suscripción → onboarding → app
@@ -282,7 +292,7 @@ function AppRoutes() {
     if (user?.debe_cambiar_password) return '/cambiar-password';
     if (isFirmadorApp) return '/firmador/inicio';
     if (isFirmadorHost) return '/firmador';
-    if (esSuperAdmin) return '/';
+    if (esSuperAdmin || (import.meta.env.VITE_APP_TARGET === 'of1-admin' && isPlatformIdentity(user))) return '/';
     if (user?.rol === 'FIRMADOR') return '/firmador';
     // Mientras cargamos la suscripción, mandamos a /bienvenida (página segura)
     if (cargandoSuscripcion) return '/bienvenida';

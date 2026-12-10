@@ -27,7 +27,7 @@ export default function LoginPage() {
   const registroPath = isFirmadorMode ? '/firmador/registro' : '/registro';
   const setAuth = useAuthStore((state) => state.setAuth);
   const isAllowedReturnPath =
-    !!from && from !== '/login' && from !== '/registro' && from !== '/firmador/registro';
+    !!from && from.startsWith('/') && !from.startsWith('//') && from !== '/login' && from !== '/registro' && from !== '/firmador/registro';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -95,7 +95,7 @@ export default function LoginPage() {
         navigate('/firmador');
       } else if (user.rol === 'FIRMADOR') {
         navigate('/firmador');
-      } else if (user.rol === 'SUPER_ADMIN') {
+      } else if (user.rol === 'SUPER_ADMIN' || isAdminMode) {
         navigate('/');
       } else if (user.onboarding_completado) {
         navigate('/');
