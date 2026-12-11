@@ -55,15 +55,15 @@ export default function SolicitudesFirmaPage() {
     queryKey: ['solicitudes-firma', filters],
     queryFn: () => firmasService.list(filters),
   });
-  const { data: cuentas = [], isLoading: cuentasLoading, isError: cuentasError, refetch: refetchCuentas } = useQuery({
-    queryKey: ['cuentas-pago-transferencia-firmas'],
-    queryFn: firmasService.listTransferPaymentAccounts,
-  });
-
   const selected = useMemo(
     () => solicitudes.find((item) => item.id === selectedId) ?? solicitudes[0],
     [selectedId, solicitudes],
   );
+  const { data: cuentas = [], isLoading: cuentasLoading, isError: cuentasError, refetch: refetchCuentas } = useQuery({
+    queryKey: ['cuentas-pago-transferencia-firmas', selected?.id],
+    queryFn: () => firmasService.listTransferPaymentAccounts(selected!.id!),
+    enabled: Boolean(selected?.id),
+  });
   useEffect(() => {
     setStatusDraft(selected?.status ?? '');
     setStatusComment('');

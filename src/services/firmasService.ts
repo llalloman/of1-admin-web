@@ -385,8 +385,8 @@ export const firmasService = {
     return normalizeList<SolicitudFirma>(data);
   },
 
-  listTransferPaymentAccounts: async (): Promise<CuentaBancaria[]> => {
-    const { data } = await apiClient.get('/firmas/cuentas-pago-transferencia/');
+  listTransferPaymentAccounts: async (solicitudId: number): Promise<CuentaBancaria[]> => {
+    const { data } = await apiClient.get('/firmas/cuentas-pago-transferencia/', { params: { solicitud_id: solicitudId } });
     return normalizeList<CuentaBancaria>(data);
   },
 
