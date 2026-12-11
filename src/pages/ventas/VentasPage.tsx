@@ -180,14 +180,15 @@ export default function VentasPage() {
       invalidateVentas();
       const sri = data?.sri;
       if (sri?.success) {
-        toast.success(sri?.mensaje || 'Factura generada y enviada al SRI');
-        return;
+        toast.success(sri.mensaje || 'Factura generada y enviada al SRI');
+      } else if (sri?.mensaje) {
+        toast.warning(
+          'Factura creada; envío al SRI pendiente',
+          `Revisa el comprobante en Facturación. ${sri.mensaje}`,
+        );
+      } else {
+        toast.success('Factura generada');
       }
-      if (sri?.mensaje) {
-        toast.error(sri.mensaje);
-        return;
-      }
-      toast.success('Factura generada');
       setVentaToFacturar(null);
       setClienteIdOverride(null);
       setEstablecimientoId('');
