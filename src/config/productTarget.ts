@@ -37,6 +37,17 @@ export const ADMIN_ALLOWED_PREFIXES = [
   '/suscripciones-admin', '/automation/leads', '/pagos-online', '/firmador-admin', '/firmas-electronicas',
 ];
 
+export const ADMIN_ERP_PREFIXES = [
+  '/facturacion', '/documentos-recibidos', '/inventarios', '/proveedores', '/productos',
+  '/clientes', '/ventas', '/reportes', '/configuracion', '/retenciones', '/guias-remision',
+  '/notas-debito', '/notas-credito', '/cartera', '/declaraciones', '/cotizaciones',
+  '/contabilidad', '/bancos', '/nomina', '/pedidos', '/pos', '/suscripcion',
+];
+
+export function isAdminErpRoute(pathname: string): boolean {
+  return ADMIN_ERP_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
+
 export const FIRMADOR_ALLOWED_PREFIXES = [
   '/',
   '/firmador',
@@ -49,6 +60,9 @@ export const FIRMADOR_ALLOWED_PREFIXES = [
 ];
 
 export function isProductRouteAllowed(pathname: string, target = PRODUCT_TARGET): boolean {
+  if (target === 'of1-admin' && ['/registro', '/firmador/registro', '/solicitar-demo'].some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  )) return false;
   if (PUBLIC_ROUTE_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
     return true;
   }
@@ -56,7 +70,8 @@ export function isProductRouteAllowed(pathname: string, target = PRODUCT_TARGET)
     return FIRMADOR_ALLOWED_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   }
   if (target === 'of1-admin') {
-    return ADMIN_ALLOWED_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+    return ADMIN_ALLOWED_PREFIXES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+      || isAdminErpRoute(pathname);
   }
   if (target !== 'facturaof1') return false;
   return !Array.from(PLATFORM_ONLY_ROUTES).some(

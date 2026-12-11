@@ -105,7 +105,7 @@ export default function UsuariosPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ ...EMPTY_FORM, empresa: isSuperAdmin ? '' : String(activeEmpresaId ?? '') });
+    setForm({ ...EMPTY_FORM, empresa: activeEmpresaId ? String(activeEmpresaId) : '' });
     setError(null);
     setModalOpen(true);
   }

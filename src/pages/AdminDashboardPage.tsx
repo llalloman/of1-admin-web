@@ -1,47 +1,51 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ArrowUpRight, Building2, CircleDollarSign, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Building2, CircleDollarSign, FileText, ShieldCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { isOf1OperatingCompany } from '../config/of1Company';
 import { dashboardService, type DashboardData, type DashboardSuperAdmin, type DashboardTenant } from '../services/dashboardService';
+import { empresasService } from '../services/empresasService';
+import { useAuthStore } from '../store/authStore';
+import type { Empresa } from '../types';
 
 const money = (value: number) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(value || 0);
+const companyLink = (ruc: string) => `/empresas?search=${encodeURIComponent(ruc)}`;
 
-function Metric({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon: React.ElementType }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between"><p className="text-sm font-medium text-slate-500">{label}</p><span className="rounded-xl bg-blue-50 p-2 text-blue-700"><Icon size={18} /></span></div>
-      <p className="mt-5 text-2xl font-bold tracking-tight text-slate-950">{value}</p>
-      <p className="mt-1 text-xs text-slate-400">{hint}</p>
-    </div>
-  );
+function Metric({ label, value, hint, icon: Icon, to }: { label: string; value: string; hint: string; icon: React.ElementType; to: string }) {
+  return <Link to={to} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
+    <div className="flex items-start justify-between gap-3"><p className="text-sm font-medium text-slate-500">{label}</p><Icon size={19} className="text-blue-700" /></div>
+    <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950">{value}</p><p className="mt-1 text-xs text-slate-500">{hint}</p>
+    <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 opacity-0 transition group-hover:opacity-100">Abrir <ArrowRight size={13} /></span>
+  </Link>;
 }
 
 function GlobalDashboard({ data }: { data: DashboardSuperAdmin }) {
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div><p className="text-sm font-semibold text-blue-700">Centro de control</p><h2 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">La operación completa, en una sola vista.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Administra empresas, accesos, servicios y salud financiera de OF1 Solutions sin mezclarlo con la operación diaria de cada ERP.</p></div>
-        <Link to="/empresas" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Gestionar empresas <ArrowUpRight size={16} /></Link>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Empresas" value={String(data.empresas_total)} hint={`${data.empresas_activas} activas`} icon={Building2} />
-        <Metric label="Usuarios" value={String(data.usuarios_total)} hint={`${data.admins_empresa} administradores de empresa`} icon={Users} />
-        <Metric label="Suscripciones" value={String(data.suscripciones_activas)} hint="Suscripciones activas" icon={CircleDollarSign} />
-        <Metric label="Estado de plataforma" value="Operativa" hint="Servicios principales disponibles" icon={Activity} />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex items-center justify-between"><div><h3 className="font-bold text-slate-950">Empresas administradas</h3><p className="mt-1 text-sm text-slate-500">Selecciona una empresa para operar su contexto ERP.</p></div><Building2 className="text-blue-700" size={22} /></div><div className="mt-5 divide-y divide-slate-100">{data.empresas.slice(0, 8).map((empresa) => <Link to={`/empresas`} key={empresa.id} className="flex items-center justify-between py-3 hover:bg-slate-50"><div><p className="text-sm font-semibold text-slate-800">{empresa.razon_social}</p><p className="text-xs text-slate-400">{empresa.ruc} · {empresa.email || 'Sin correo registrado'}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${empresa.activa ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{empresa.activa ? 'Activa' : 'Inactiva'}</span></Link>)}</div></section>
-        <section className="rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-sm"><ShieldCheck className="text-blue-300" size={24} /><h3 className="mt-6 text-xl font-bold">Gobierno de plataforma</h3><p className="mt-2 text-sm leading-6 text-slate-300">Controla permisos, servicios y trazabilidad desde una consola diseñada para administración corporativa.</p><div className="mt-6 space-y-3 text-sm"><Link to="/matriz-permisos" className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 hover:bg-white/15"><span>Matriz de accesos</span><ArrowUpRight size={16} /></Link><Link to="/catalogo-modulos" className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 hover:bg-white/15"><span>Catálogo de módulos</span><ArrowUpRight size={16} /></Link></div></section>
-      </div>
-    </div>
-  );
+  return <div className="space-y-7">
+    <section className="rounded-[1.75rem] bg-[#10243a] px-6 py-8 text-white md:px-9 md:py-10">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-300">OF1 Solutions · Vista global</p>
+      <div className="mt-5 flex flex-col justify-between gap-6 lg:flex-row lg:items-end"><div><h2 className="max-w-2xl text-3xl font-semibold leading-tight tracking-tight md:text-4xl">Empresas, accesos y servicios en un solo lugar.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Selecciona una empresa para gestionar su cuenta. La facturación propia de OF1 se abre en su contexto.</p></div><Link to="/empresas" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#10243a] hover:bg-sky-100">Gestionar empresas <ArrowUpRight size={16} /></Link></div>
+    </section>
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"><Metric label="Empresas" value={String(data.empresas_total)} hint={`${data.empresas_activas} activas`} icon={Building2} to="/empresas" /><Metric label="Usuarios" value={String(data.usuarios_total)} hint={`${data.admins_empresa} administradores de empresa`} icon={Users} to="/usuarios" /><Metric label="Suscripciones" value={String(data.suscripciones_activas)} hint="Planes activos" icon={CircleDollarSign} to="/suscripciones-admin" /></div>
+    <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]"><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="flex items-start justify-between gap-4"><div><h3 className="text-lg font-semibold text-slate-950">Empresas recientes</h3><p className="mt-1 text-sm text-slate-500">Abre la ficha de cada suscriptor o de OF1 Solutions.</p></div><Link to="/empresas" className="text-sm font-semibold text-blue-700 hover:underline">Ver todas</Link></div><div className="mt-5 divide-y divide-slate-100">{data.empresas.slice(0, 8).map((empresa) => <Link to={companyLink(empresa.ruc)} key={empresa.id} className="group flex items-center justify-between gap-3 py-3.5"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900 group-hover:text-blue-700">{empresa.razon_social}</p><p className="mt-0.5 text-xs text-slate-500">RUC {empresa.ruc} · {empresa.email || 'Sin correo registrado'}</p></div><div className="flex shrink-0 items-center gap-3"><span className={`hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${empresa.activa ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{empresa.activa ? 'Activa' : 'Inactiva'}</span><ArrowRight size={16} className="text-slate-400 group-hover:text-blue-700" /></div></Link>)}{data.empresas.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Aún no hay empresas registradas.</p>}</div></section><section className="rounded-2xl border border-slate-200 bg-[#eef4f8] p-6"><ShieldCheck size={25} className="text-blue-700" /><h3 className="mt-5 text-xl font-semibold text-slate-950">Administración de plataforma</h3><p className="mt-2 text-sm leading-6 text-slate-600">Gestiona permisos y servicios desde aquí. Para operar facturas propias, selecciona OF1 Solutions en la parte superior.</p><div className="mt-6 space-y-2"><Link to="/matriz-permisos" className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:text-blue-700">Matriz de accesos <ArrowUpRight size={16} /></Link><Link to="/catalogo-modulos" className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:text-blue-700">Catálogo de módulos <ArrowUpRight size={16} /></Link></div></section></div>
+  </div>;
 }
 
-function TenantDashboard({ data }: { data: DashboardTenant }) {
-  return <div className="space-y-8"><div><p className="text-sm font-semibold text-blue-700">Empresa activa</p><h2 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Resumen operativo y financiero</h2><p className="mt-2 text-sm text-slate-500">La consola mantiene el gobierno arriba y la operación de la empresa en un contexto separado.</p></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"><Metric label="Ventas del período" value={money(data.ventas_periodo)} hint={`${data.ventas_periodo_cantidad} ventas cerradas`} icon={CircleDollarSign} /><Metric label="Facturado neto" value={money(data.facturado_neto_periodo)} hint={`${data.facturado_periodo_cantidad} documentos del rango`} icon={Activity} /><Metric label="Por cobrar" value={money(data.total_por_cobrar)} hint={`${data.cuentas_vencidas} cuentas vencidas`} icon={Users} /><Metric label="Productos activos" value={String(data.productos_activos)} hint={`${data.stock_bajo_count} con stock bajo`} icon={Building2} /></div><div className="rounded-2xl border border-blue-100 bg-blue-50 p-6 text-sm text-blue-950">Para volver a la vista corporativa, selecciona <strong>Vista global de OF1 Solutions</strong> en el selector superior.</div></div>;
+function Of1Dashboard({ data }: { data: DashboardTenant }) {
+  return <div className="space-y-7"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Empresa operativa · OF1 Solutions</p><h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Facturación y operación propia</h2><p className="mt-2 text-sm text-slate-500">Los documentos y movimientos de este espacio corresponden al RUC de OF1 Solutions.</p></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"><Metric label="Ventas del período" value={money(data.ventas_periodo)} hint={`${data.ventas_periodo_cantidad} ventas cerradas`} icon={CircleDollarSign} to="/ventas" /><Metric label="Facturado neto" value={money(data.facturado_neto_periodo)} hint={`${data.facturado_periodo_cantidad} documentos`} icon={FileText} to="/facturacion" /><Metric label="Por cobrar" value={money(data.total_por_cobrar)} hint={`${data.cuentas_vencidas} cuentas vencidas`} icon={Users} to="/cartera" /><Metric label="Productos activos" value={String(data.productos_activos)} hint={`${data.stock_bajo_count} con stock bajo`} icon={Building2} to="/productos" /></div><div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-3"><Link to="/facturacion" className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700">Facturas <ArrowRight size={16} /></Link><Link to="/ventas" className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700">Ventas <ArrowRight size={16} /></Link><Link to="/configuracion" className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700">Configuración fiscal <ArrowRight size={16} /></Link></div></div>;
+}
+
+function SubscriberDashboard({ empresa }: { empresa: Empresa }) {
+  return <div className="space-y-7"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Empresa suscriptora</p><h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{empresa.razon_social}</h2><p className="mt-2 text-sm text-slate-500">Gestiona su cuenta, sus usuarios y su suscripción desde la plataforma.</p></div><div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]"><section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="text-lg font-semibold text-slate-950">Ficha del suscriptor</h3><dl className="mt-5 grid gap-4 sm:grid-cols-2"><div><dt className="text-xs uppercase tracking-wide text-slate-500">RUC</dt><dd className="mt-1 font-medium text-slate-900">{empresa.ruc}</dd></div><div><dt className="text-xs uppercase tracking-wide text-slate-500">Estado</dt><dd className="mt-1 font-medium text-slate-900">{empresa.activa ? 'Activa' : 'Inactiva'}</dd></div><div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-slate-500">Correo</dt><dd className="mt-1 font-medium text-slate-900">{empresa.email || 'No registrado'}</dd></div></dl><Link to={companyLink(empresa.ruc)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Abrir ficha <ArrowRight size={16} /></Link></section><section className="rounded-2xl border border-slate-200 bg-[#eef4f8] p-6"><h3 className="text-lg font-semibold text-slate-950">Gestión de la cuenta</h3><div className="mt-5 space-y-2"><Link to="/usuarios" className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:text-blue-700">Usuarios y accesos <ArrowRight size={16} /></Link><Link to={`/suscripciones-admin?search=${encodeURIComponent(empresa.ruc)}`} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:text-blue-700">Suscripción y plan <ArrowRight size={16} /></Link></div></section></div></div>;
 }
 
 export default function AdminDashboardPage() {
-  const { data, isLoading } = useQuery<DashboardData>({ queryKey: ['admin-console-dashboard'], queryFn: () => dashboardService.get(), staleTime: 60_000 });
-  if (isLoading || !data) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-blue-700" /></div>;
-  return data.tipo === 'super_admin' ? <GlobalDashboard data={data} /> : <TenantDashboard data={data} />;
+  const activeEmpresaId = useAuthStore((state) => state.activeEmpresaId);
+  const { data: empresa, isLoading: loadingEmpresa, isError: empresaError } = useQuery({ queryKey: ['admin-selected-company', activeEmpresaId], queryFn: () => empresasService.getById(activeEmpresaId!), enabled: Boolean(activeEmpresaId) });
+  const ownCompany = isOf1OperatingCompany(empresa);
+  const { data, isLoading: loadingDashboard, isError: dashboardError } = useQuery<DashboardData>({ queryKey: ['admin-console-dashboard', activeEmpresaId], queryFn: () => dashboardService.get(), enabled: !activeEmpresaId || ownCompany, staleTime: 60_000 });
+  if (loadingEmpresa || loadingDashboard) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-blue-700" /></div>;
+  if (empresaError || dashboardError || (activeEmpresaId && !empresa) || (!activeEmpresaId && !data)) return <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">No se pudo cargar este contexto. Actualiza la página o selecciona otra empresa.</div>;
+  if (empresa && !ownCompany) return <SubscriberDashboard empresa={empresa} />;
+  if (data?.tipo === 'super_admin') return <GlobalDashboard data={data} />;
+  if (data?.tipo === 'tenant') return <Of1Dashboard data={data} />;
+  return null;
 }

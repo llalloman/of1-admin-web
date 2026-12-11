@@ -147,9 +147,15 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-5 border-t border-white/15 pt-8">
-            <LoginBenefit title="Certificados seguros" text="Los archivos se almacenan cifrados y la clave no se guarda." />
-            <LoginBenefit title="Firma electrónica legal" text="Firma documentos PDF con certificados vigentes." />
-            <LoginBenefit title="Validación en tiempo real" text="Genera enlaces QR para verificar documentos firmados." />
+            {isAdminMode ? <>
+              <LoginBenefit title="Gobierno de plataforma" text="Empresas, accesos y suscripciones en una consola interna." />
+              <LoginBenefit title="Operación propia" text="Selecciona OF1 Solutions para administrar su facturación." />
+              <LoginBenefit title="Acceso independiente" text="Ingresa con tu usuario interno; FacturaOF1 conserva su propio inicio de sesión." />
+            </> : <>
+              <LoginBenefit title="Certificados seguros" text="Los archivos se almacenan cifrados y la clave no se guarda." />
+              <LoginBenefit title="Firma electrónica legal" text="Firma documentos PDF con certificados vigentes." />
+              <LoginBenefit title="Validación en tiempo real" text="Genera enlaces QR para verificar documentos firmados." />
+            </>}
           </div>
         </aside>
 

@@ -21,9 +21,18 @@ export interface PuntoEmisionFiscal {
 
 export const empresasService = {
   getAll: async () => {
-    const response = await apiClient.get<{ results: Empresa[] } | Empresa[]>('/empresas/empresas/');
-    const data = response.data as any;
-    return (data.results ?? data) as Empresa[];
+    const empresas: Empresa[] = [];
+    let page = 1;
+    while (true) {
+      const { data } = await apiClient.get<{ results: Empresa[]; next: string | null } | Empresa[]>(
+        '/empresas/empresas/',
+        { params: { page } },
+      );
+      if (Array.isArray(data)) return data;
+      empresas.push(...data.results);
+      if (!data.next) return empresas;
+      page += 1;
+    }
   },
   getMiEmpresa: async () => {
     const response = await apiClient.get<Empresa>('/empresas/empresas/mi_empresa/');

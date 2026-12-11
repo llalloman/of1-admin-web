@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { suscripcionesService, type ResumenEmpresaSuscripcion } from '../../services/suscripcionesService';
 import { productosService } from '../../services/productosService';
@@ -604,8 +605,9 @@ function FilaEmpresa({
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 export default function SuscripcionesAdminPage() {
+  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<'suscripciones' | 'planes'>('suscripciones');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
   const [modalTrial, setModalTrial] = useState<ResumenEmpresaSuscripcion | null>(null);
   const [modalNueva, setModalNueva] = useState(false);

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isPlatformIdentity, useAuthStore } from './store/authStore';
 import Layout from './components/Layout';
 import AdminLayout from './components/AdminLayout';
@@ -11,7 +11,9 @@ import ModuloGuard from './components/ModuloGuard';
 import WhatsAppHelpWidget from './components/WhatsAppHelpWidget';
 import { useSubscriptionStatus } from './hooks/useSubscriptionStatus';
 import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
-import { isProductRouteAllowed } from './config/productTarget';
+import { isAdminErpRoute, isProductRouteAllowed, PRODUCT_TARGET } from './config/productTarget';
+import { isOf1OperatingCompany } from './config/of1Company';
+import { empresasService } from './services/empresasService';
 import { PRODUCT_LINKS } from './config/productLinks';
 
 // ─── Lazy-loaded pages ──────────────────────────────────────────────────────
@@ -125,12 +127,12 @@ const appLayoutRoutes = (
       <ModuloGuard modulo="facturacion"><DocumentosRecibidosPage /></ModuloGuard>
     } />
     <Route path="inventarios" element={
-      <ProtectedRoute allowedRoles={['ADMIN_EMPRESA', 'VENDEDOR']}>
+      <ProtectedRoute allowedRoles={['ADMIN_EMPRESA', 'VENDEDOR', 'SUPER_ADMIN']}>
         <ModuloGuard modulo="inventarios"><InventariosPage /></ModuloGuard>
       </ProtectedRoute>
     } />
     <Route path="proveedores" element={
-      <ProtectedRoute allowedRoles={['ADMIN_EMPRESA']}>
+      <ProtectedRoute allowedRoles={['ADMIN_EMPRESA', 'SUPER_ADMIN']}>
         <ModuloGuard modulo="proveedores"><ProveedoresPage /></ModuloGuard>
       </ProtectedRoute>
     } />
@@ -256,6 +258,12 @@ function AppRoutes() {
   const { tieneAcceso, cargando: cargandoSuscripcion, esSuperAdmin } = useSubscriptionStatus();
   const isFirmadorApp = import.meta.env.VITE_APP_TARGET === 'firmador';
   const isFirmadorHost = typeof window !== 'undefined' && window.location.hostname.startsWith('firmador.');
+  const adminErpRoute = PRODUCT_TARGET === 'of1-admin' && isAdminErpRoute(location.pathname);
+  const { data: operatingCompany, isLoading: operatingCompanyLoading } = useQuery({
+    queryKey: ['admin-selected-company', activeEmpresaId],
+    queryFn: () => empresasService.getById(activeEmpresaId!),
+    enabled: adminErpRoute && Boolean(activeEmpresaId) && isPlatformIdentity(user),
+  });
 
   const identityKey = `${isAuthenticated ? user?.id ?? 'unknown' : 'guest'}:${activeEmpresaId ?? 'none'}`;
   const previousIdentityKey = useRef(identityKey);
@@ -288,6 +296,12 @@ function AppRoutes() {
 
   if (!isProductRouteAllowed(location.pathname)) {
     return <Navigate to="/" replace />;
+  }
+
+  if (adminErpRoute) {
+    if (!activeEmpresaId || !isPlatformIdentity(user)) return <Navigate to="/" replace />;
+    if (operatingCompanyLoading) return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Verificando empresa operativa…</div>;
+    if (!isOf1OperatingCompany(operatingCompany)) return <Navigate to="/" replace />;
   }
 
   /**
@@ -443,7 +457,7 @@ function AppRoutes() {
               isFirmadorApp && location.pathname === '/' ? (
                 <FirmadorInicioPage />
               ) : !isAuthenticated ? (
-                isFirmadorHost ? <FirmadorLandingPage /> : <LandingPage />
+                PRODUCT_TARGET === 'of1-admin' ? <Navigate to="/login" replace /> : isFirmadorHost ? <FirmadorLandingPage /> : <LandingPage />
               ) : isFirmadorHost && location.pathname === '/' ? (
                 <Navigate to="/firmador" replace />
               ) : user?.rol === 'FIRMADOR' && location.pathname === '/' ? (

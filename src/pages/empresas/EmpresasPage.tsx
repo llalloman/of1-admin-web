@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { empresasService } from '../../services/empresasService';
 import { secuencialesService } from '../../services/secuencialesService';
@@ -193,7 +194,8 @@ function SecuencialesPanel({ empresaId, empresaNombre }: { empresaId: number; em
 
 export default function EmpresasPage() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Empresa | null>(null);
   const [form, setForm] = useState<Partial<Empresa>>(EMPTY_FORM);

@@ -3,9 +3,17 @@ import type { Usuario } from '../types';
 
 export const usuariosService = {
   getAll: async () => {
-    const response = await apiClient.get<{ results: Usuario[] } | Usuario[]>('/usuarios/');
-    const data = response.data;
-    return Array.isArray(data) ? data : data.results;
+    const usuarios: Usuario[] = [];
+    let page = 1;
+    while (true) {
+      const { data } = await apiClient.get<{ results: Usuario[]; next: string | null } | Usuario[]>(
+        '/usuarios/', { params: { page } },
+      );
+      if (Array.isArray(data)) return data;
+      usuarios.push(...data.results);
+      if (!data.next) return usuarios;
+      page += 1;
+    }
   },
 
   getById: async (id: number) => {

@@ -3,17 +3,22 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowRight,
-  Bell,
   Building2,
   CircleDollarSign,
+  ClipboardList,
   FileSignature,
+  FileText,
   Gauge,
+  Landmark,
   LogOut,
   Menu,
+  Package,
   PanelLeft,
   Settings2,
   ShieldCheck,
+  ShoppingCart,
   Users,
+  Warehouse,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -21,6 +26,7 @@ import { useAuthStore, isPlatformIdentity } from '../store/authStore';
 import { empresasService } from '../services/empresasService';
 import { empresaContextService } from '../services/empresaContextService';
 import { PRODUCT_LINKS } from '../config/productLinks';
+import { isOf1OperatingCompany } from '../config/of1Company';
 
 type AdminNavItem = { label: string; path?: string; href?: string; icon: React.ElementType };
 type AdminNavGroup = { label: string; items: AdminNavItem[] };
@@ -51,11 +57,47 @@ const NAV_GROUPS: AdminNavGroup[] = [
   },
 ];
 
+const OF1_ERP_GROUPS: AdminNavGroup[] = [
+  {
+    label: 'OF1 · Comercial y fiscal',
+    items: [
+      { label: 'Facturación', path: '/facturacion', icon: FileText },
+      { label: 'Ventas', path: '/ventas', icon: ShoppingCart },
+      { label: 'Pedidos', path: '/pedidos', icon: ClipboardList },
+      { label: 'Clientes', path: '/clientes', icon: Users },
+      { label: 'Productos', path: '/productos', icon: Package },
+      { label: 'Inventario', path: '/inventarios', icon: Warehouse },
+      { label: 'Proveedores', path: '/proveedores', icon: Building2 },
+      { label: 'Cotizaciones', path: '/cotizaciones', icon: FileText },
+      { label: 'Notas de crédito', path: '/notas-credito', icon: FileText },
+      { label: 'Notas de débito', path: '/notas-debito', icon: FileText },
+      { label: 'Retenciones', path: '/retenciones', icon: FileText },
+      { label: 'Guías de remisión', path: '/guias-remision', icon: FileText },
+    ],
+  },
+  {
+    label: 'OF1 · Finanzas y gestión',
+    items: [
+      { label: 'Cartera', path: '/cartera', icon: Landmark },
+      { label: 'Bancos', path: '/bancos', icon: Landmark },
+      { label: 'Contabilidad', path: '/contabilidad', icon: ClipboardList },
+      { label: 'Nómina', path: '/nomina', icon: Users },
+      { label: 'Declaraciones', path: '/declaraciones', icon: FileText },
+      { label: 'Reportes', path: '/reportes', icon: Gauge },
+      { label: 'Configuración fiscal', path: '/configuracion', icon: Settings2 },
+    ],
+  },
+];
+
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, activeEmpresaId, setActiveEmpresa } = useAuthStore();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
+  );
+  const [contextError, setContextError] = useState('');
+  const [switchingContext, setSwitchingContext] = useState(false);
   const { data: empresas = [] } = useQuery({
     queryKey: ['admin-console-empresas'],
     queryFn: empresasService.getAll,
@@ -66,17 +108,31 @@ export default function AdminLayout() {
     () => empresas.find((empresa) => empresa.id === activeEmpresaId),
     [activeEmpresaId, empresas],
   );
+  const isOperatingOf1 = isOf1OperatingCompany(activeEmpresa);
   const canManageFirmas = Boolean(
     user?.rol === 'SUPER_ADMIN' || (isPlatformIdentity(user) && user?.accesos_plataforma?.some((access) =>
       access.rol === 'ADMIN_GLOBAL' || access.alcances?.includes('firmas'),
     )),
   );
 
-  const selectEmpresa = async (empresaId: number) => {
+  const selectEmpresa = async (value: string) => {
+    const empresaId = value ? Number(value) : null;
     if (empresaId === activeEmpresaId) return;
-    await empresaContextService.seleccionar(empresaId);
-    setActiveEmpresa(empresaId);
-    window.location.reload();
+    setContextError('');
+    if (empresaId === null) {
+      setActiveEmpresa(null);
+      window.location.assign('/');
+      return;
+    }
+    setSwitchingContext(true);
+    try {
+      await empresaContextService.seleccionar(empresaId);
+      setActiveEmpresa(empresaId);
+      window.location.assign('/');
+    } catch {
+      setContextError('No se pudo seleccionar la empresa. Intenta nuevamente.');
+      setSwitchingContext(false);
+    }
   };
 
   const handleLogout = () => {
@@ -89,7 +145,8 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-[#f4f7fb] text-slate-900">
-      <aside className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white transition-all md:relative ${sidebarOpen ? 'w-72' : 'w-20'}`}>
+      {sidebarOpen && <button type="button" className="fixed inset-0 z-30 bg-slate-950/40 md:hidden" aria-label="Cerrar menú de navegación" onClick={() => setSidebarOpen(false)} />}
+      <aside aria-label="Navegación de administración" className={`fixed inset-y-0 left-0 z-40 flex-col border-r border-slate-200 bg-white shadow-xl transition-all md:relative md:shadow-none ${sidebarOpen ? 'flex w-72' : 'hidden md:flex md:w-20'}`}>
         <div className="flex h-20 items-center justify-between border-b border-slate-100 px-4">
           {sidebarOpen ? (
             <div>
@@ -97,13 +154,13 @@ export default function AdminLayout() {
               <p className="mt-1 text-sm font-semibold text-slate-900">Console empresarial</p>
             </div>
           ) : <PanelLeft className="mx-auto text-blue-700" size={22} />}
-          <button type="button" onClick={() => setSidebarOpen((value) => !value)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={() => setSidebarOpen((value) => !value)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={sidebarOpen ? 'Cerrar menú' : 'Expandir menú'}>
             {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-5">
-          {NAV_GROUPS.map((group) => (
+          {[...NAV_GROUPS, ...(isOperatingOf1 ? OF1_ERP_GROUPS : [])].map((group) => (
             <div key={group.label} className="mb-6">
               {sidebarOpen && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.label}</p>}
               {group.items.map((item) => {
@@ -125,6 +182,7 @@ export default function AdminLayout() {
                   <Link
                     key={item.path}
                     to={item.path!}
+                    onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }}
                     title={!sidebarOpen ? item.label : undefined}
                     className={className}
                   >
@@ -146,21 +204,23 @@ export default function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-5 backdrop-blur md:px-8">
-          <div>
-            <p className="text-xs font-medium text-slate-400">Administración corporativa</p>
-            <h1 className="text-lg font-bold text-slate-950">OF1 Solutions Console</h1>
-          </div>
+        <header className="sticky top-0 z-20 flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-nowrap md:px-8">
           <div className="flex items-center gap-3">
-            <label className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 sm:flex">
+            <button type="button" onClick={() => setSidebarOpen(true)} className="rounded-xl border border-slate-200 p-2 text-slate-600 md:hidden" aria-label="Abrir menú de navegación"><Menu size={20} /></button>
+            <div>
+            <p className="text-xs font-medium text-slate-400">Administración corporativa</p>
+            <h1 className="text-base font-bold text-slate-950 sm:text-lg">OF1 Solutions Console</h1>
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-3 sm:flex-none">
+            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
               <Building2 size={16} className="text-blue-700" />
               <span className="sr-only">Empresa activa</span>
-              <select value={activeEmpresaId ?? ''} onChange={(event) => selectEmpresa(Number(event.target.value))} className="max-w-[220px] bg-transparent font-semibold text-slate-700 outline-none" aria-label="Empresa activa">
+              <select value={activeEmpresaId ?? ''} onChange={(event) => void selectEmpresa(event.target.value)} disabled={switchingContext} className="max-w-[130px] bg-transparent font-semibold text-slate-700 outline-none disabled:opacity-50 sm:max-w-[220px]" aria-label="Empresa activa">
                 <option value="">Vista global de OF1 Solutions</option>
-                {empresas.map((empresa) => <option key={empresa.id} value={empresa.id}>{empresa.razon_social}</option>)}
+                {empresas.map((empresa) => <option key={empresa.id} value={empresa.id} disabled={!empresa.activa}>{empresa.razon_social}{empresa.activa ? '' : ' · Inactiva'}</option>)}
               </select>
             </label>
-            <button type="button" className="rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50" aria-label="Notificaciones"><Bell size={18} /></button>
             <div className="hidden border-l border-slate-200 pl-3 text-right sm:block">
               <p className="text-sm font-semibold text-slate-800">{displayName}</p>
               <p className="text-xs text-slate-400">{user?.rol === 'SUPER_ADMIN' ? 'Administrador global' : 'Administración de plataforma'}</p>
@@ -168,10 +228,12 @@ export default function AdminLayout() {
           </div>
         </header>
 
+        {contextError && <div role="alert" className="border-b border-rose-200 bg-rose-50 px-5 py-2 text-sm text-rose-700 md:px-8">{contextError}</div>}
+
         {activeEmpresa && (
           <div className="flex items-center justify-between border-b border-blue-100 bg-blue-50 px-5 py-2.5 text-xs text-blue-900 md:px-8">
             <span><strong>Contexto activo:</strong> {activeEmpresa.razon_social} · RUC {activeEmpresa.ruc}</span>
-            <Link to="/configuracion" className="hidden items-center gap-1 font-semibold hover:underline sm:flex">Abrir configuración <ArrowRight size={14} /></Link>
+            <Link to={isOperatingOf1 ? '/configuracion' : `/empresas?search=${encodeURIComponent(activeEmpresa.ruc)}`} className="hidden items-center gap-1 font-semibold hover:underline sm:flex">{isOperatingOf1 ? 'Abrir configuración fiscal' : 'Abrir ficha del suscriptor'} <ArrowRight size={14} /></Link>
           </div>
         )}
 
