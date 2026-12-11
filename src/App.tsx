@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { isPlatformIdentity, useAuthStore } from './store/authStore';
@@ -257,10 +257,17 @@ function AppRoutes() {
   const isFirmadorApp = import.meta.env.VITE_APP_TARGET === 'firmador';
   const isFirmadorHost = typeof window !== 'undefined' && window.location.hostname.startsWith('firmador.');
 
-  // Nunca reutilizar datos cacheados entre sesiones o empresas distintas.
+  const identityKey = `${isAuthenticated ? user?.id ?? 'unknown' : 'guest'}:${activeEmpresaId ?? 'none'}`;
+  const previousIdentityKey = useRef(identityKey);
+
+  // Al cambiar de sesión o empresa, limpiar los datos anteriores sin desconectar
+  // la consulta activa que verifica la suscripción de la nueva identidad.
   useEffect(() => {
-    currentQueryClient.clear();
-  }, [currentQueryClient, user?.id, activeEmpresaId]);
+    if (previousIdentityKey.current === identityKey) return;
+    previousIdentityKey.current = identityKey;
+    currentQueryClient.removeQueries({ type: 'inactive' });
+    void currentQueryClient.resetQueries({ type: 'active' });
+  }, [currentQueryClient, identityKey]);
   const loginFrom = (location.state as { from?: string } | null)?.from ?? null;
   const isAllowedLoginReturnPath =
     !!loginFrom && loginFrom.startsWith('/') && !loginFrom.startsWith('//') && loginFrom !== '/login' && loginFrom !== '/registro' && loginFrom !== '/firmador/registro';
