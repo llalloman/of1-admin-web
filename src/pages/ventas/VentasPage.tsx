@@ -182,10 +182,14 @@ export default function VentasPage() {
       if (sri?.success) {
         toast.success(sri.mensaje || 'Factura generada y enviada al SRI');
       } else if (sri?.mensaje) {
-        toast.warning(
-          'Factura creada; envío al SRI pendiente',
-          `Revisa el comprobante en Facturación. ${sri.mensaje}`,
-        );
+        if (sri.estado === 'RECHAZADO' || sri.estado === 'NO_AUTORIZADO') {
+          toast.error('Factura creada; el SRI rechazó el comprobante', sri.mensaje);
+        } else {
+          toast.warning(
+            'Factura creada; envío al SRI pendiente',
+            `Revisa el comprobante en Facturación. ${sri.mensaje}`,
+          );
+        }
       } else {
         toast.success('Factura generada');
       }
