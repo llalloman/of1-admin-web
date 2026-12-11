@@ -78,6 +78,12 @@ const initialUser = storedUser();
 export const restoreActiveEmpresaId = (user: User | null, storedValue: string | null): number | null => {
   const stored = Number(storedValue) || null;
   if (!stored || !isPlatformIdentity(user)) return stored;
+  // Un administrador global puede elegir cualquier empresa activa. La API
+  // valida el encabezado en cada solicitud y la consola verifica el RUC al
+  // abrir rutas operativas de OF1.
+  if (user?.rol === 'SUPER_ADMIN' || user?.accesos_plataforma?.some((access) => access.rol === 'ADMIN_GLOBAL')) {
+    return stored;
+  }
   // A platform session may only restore a tenant explicitly present in its
   // memberships. This prevents a browser's previous tenant from leaking into
   // a newly hydrated platform session.

@@ -12,7 +12,7 @@ import WhatsAppHelpWidget from './components/WhatsAppHelpWidget';
 import { useSubscriptionStatus } from './hooks/useSubscriptionStatus';
 import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
 import { isAdminErpRoute, isProductRouteAllowed, PRODUCT_TARGET } from './config/productTarget';
-import { isOf1OperatingCompany } from './config/of1Company';
+import { canManageOf1Erp, isOf1OperatingCompany } from './config/of1Company';
 import { empresasService } from './services/empresasService';
 import { PRODUCT_LINKS } from './config/productLinks';
 
@@ -262,7 +262,7 @@ function AppRoutes() {
   const { data: operatingCompany, isLoading: operatingCompanyLoading } = useQuery({
     queryKey: ['admin-selected-company', activeEmpresaId],
     queryFn: () => empresasService.getById(activeEmpresaId!),
-    enabled: adminErpRoute && Boolean(activeEmpresaId) && isPlatformIdentity(user),
+    enabled: adminErpRoute && Boolean(activeEmpresaId) && canManageOf1Erp(user),
   });
 
   const identityKey = `${isAuthenticated ? user?.id ?? 'unknown' : 'guest'}:${activeEmpresaId ?? 'none'}`;
@@ -299,7 +299,7 @@ function AppRoutes() {
   }
 
   if (adminErpRoute) {
-    if (!activeEmpresaId || !isPlatformIdentity(user)) return <Navigate to="/" replace />;
+    if (!activeEmpresaId || !canManageOf1Erp(user)) return <Navigate to="/" replace />;
     if (operatingCompanyLoading) return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Verificando empresa operativa…</div>;
     if (!isOf1OperatingCompany(operatingCompany)) return <Navigate to="/" replace />;
   }

@@ -26,7 +26,7 @@ import { useAuthStore, isPlatformIdentity } from '../store/authStore';
 import { empresasService } from '../services/empresasService';
 import { empresaContextService } from '../services/empresaContextService';
 import { PRODUCT_LINKS } from '../config/productLinks';
-import { isOf1OperatingCompany } from '../config/of1Company';
+import { canManageOf1Erp, isOf1OperatingCompany, OF1_OPERATING_RUC } from '../config/of1Company';
 
 type AdminNavItem = { label: string; path?: string; href?: string; icon: React.ElementType };
 type AdminNavGroup = { label: string; items: AdminNavItem[] };
@@ -108,7 +108,9 @@ export default function AdminLayout() {
     () => empresas.find((empresa) => empresa.id === activeEmpresaId),
     [activeEmpresaId, empresas],
   );
+  const of1Empresa = useMemo(() => empresas.find(isOf1OperatingCompany), [empresas]);
   const isOperatingOf1 = isOf1OperatingCompany(activeEmpresa);
+  const canOperateOf1 = canManageOf1Erp(user);
   const canManageFirmas = Boolean(
     user?.rol === 'SUPER_ADMIN' || (isPlatformIdentity(user) && user?.accesos_plataforma?.some((access) =>
       access.rol === 'ADMIN_GLOBAL' || access.alcances?.includes('firmas'),
@@ -131,6 +133,28 @@ export default function AdminLayout() {
       window.location.assign('/');
     } catch {
       setContextError('No se pudo seleccionar la empresa. Intenta nuevamente.');
+      setSwitchingContext(false);
+    }
+  };
+
+  const openOf1Route = async (path: string) => {
+    setContextError('');
+    if (!of1Empresa?.activa) {
+      setContextError(`No encuentro una empresa activa de OF1 Solutions con RUC ${OF1_OPERATING_RUC}. Revisa su registro en Empresas.`);
+      return;
+    }
+    if (activeEmpresaId === of1Empresa.id) {
+      navigate(path);
+      if (window.innerWidth < 768) setSidebarOpen(false);
+      return;
+    }
+    setSwitchingContext(true);
+    try {
+      await empresaContextService.seleccionar(of1Empresa.id);
+      setActiveEmpresa(of1Empresa.id);
+      window.location.assign(path);
+    } catch {
+      setContextError('No se pudo activar la operación de OF1 Solutions. Revisa tu acceso e intenta nuevamente.');
       setSwitchingContext(false);
     }
   };
@@ -160,15 +184,29 @@ export default function AdminLayout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-5">
-          {[...NAV_GROUPS, ...(isOperatingOf1 ? OF1_ERP_GROUPS : [])].map((group) => (
+          {[...NAV_GROUPS, ...(canOperateOf1 ? OF1_ERP_GROUPS : [])].map((group) => (
             <div key={group.label} className="mb-6">
               {sidebarOpen && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.label}</p>}
               {group.items.map((item) => {
                 if (item.path === '/firmas-electronicas' && !canManageFirmas) return null;
+                const isOf1Module = OF1_ERP_GROUPS.includes(group);
                 const active = item.path ? isActive(item.path) : false;
                 const Icon = item.icon;
                 const className = `mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-700 text-white shadow-sm shadow-blue-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'} ${!sidebarOpen ? 'justify-center' : ''}`;
-                return item.href ? (
+                return isOf1Module ? (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => void openOf1Route(item.path!)}
+                    disabled={switchingContext}
+                    title={!sidebarOpen ? item.label : undefined}
+                    aria-current={active && isOperatingOf1 ? 'page' : undefined}
+                    className={`${className} w-full text-left disabled:opacity-60`}
+                  >
+                    <Icon size={18} />
+                    {sidebarOpen && <span>{item.label}</span>}
+                  </button>
+                ) : item.href ? (
                   <a
                     key={item.href}
                     href={item.href}
@@ -229,6 +267,13 @@ export default function AdminLayout() {
         </header>
 
         {contextError && <div role="alert" className="border-b border-rose-200 bg-rose-50 px-5 py-2 text-sm text-rose-700 md:px-8">{contextError}</div>}
+
+        {canOperateOf1 && !isOperatingOf1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10243a] px-5 py-3 text-sm text-white md:px-8">
+            <span><strong>Operación de OF1 Solutions</strong> · Facturación, inventario y finanzas de tu empresa.</span>
+            <button type="button" onClick={() => void openOf1Route('/facturacion')} disabled={switchingContext} className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 font-semibold text-[#10243a] hover:bg-sky-100 disabled:opacity-60">Abrir facturación <ArrowRight size={15} /></button>
+          </div>
+        )}
 
         {activeEmpresa && (
           <div className="flex items-center justify-between border-b border-blue-100 bg-blue-50 px-5 py-2.5 text-xs text-blue-900 md:px-8">

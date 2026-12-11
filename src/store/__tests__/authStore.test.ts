@@ -56,4 +56,13 @@ describe('contexto inicial de empresa', () => {
     expect(restoreActiveEmpresaId(platformUser, '99')).toBeNull();
     expect(restoreActiveEmpresaId(platformUser, '20')).toBe(20);
   });
+
+  it('conserva el contexto elegido por un administrador global después de recargar', () => {
+    expect(restoreActiveEmpresaId({ ...baseUser, rol: 'SUPER_ADMIN' }, '42')).toBe(42);
+    expect(restoreActiveEmpresaId({
+      ...baseUser,
+      es_plataforma: true,
+      accesos_plataforma: [{ rol: 'ADMIN_GLOBAL', alcances: [] }],
+    }, '42')).toBe(42);
+  });
 });

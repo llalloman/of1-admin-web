@@ -17,5 +17,5 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_APP_TARGET: of1_admin
+          VITE_APP_TARGET: of1-admin
           VITE_API_URL: http://localhost:18000/api
